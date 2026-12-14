@@ -53,6 +53,12 @@ from minimoe.backends.registry import (
     configure_backend,
 )
 
+from minimoe.training.config import (
+    add_common_arguments,
+    validate_common_config,
+    add_lora_arguments,
+)
+
 from minimoe.training.common import (
     append_log,
     fingerprint,
@@ -70,56 +76,8 @@ def main():
 
     p = argparse.ArgumentParser()
 
-    p.add_argument("--init", required=True)
-    p.add_argument("--data", required=True)
-    p.add_argument("--tokenizer", required=True)
-    p.add_argument("--out", required=True)
-
-    p.add_argument("--epochs", type=int, default=2)
-    p.add_argument("--batch", type=int, default=4)
-    p.add_argument("--accum", type=int, default=4)
-    p.add_argument("--lr", type=float, default=2e-4)
-    p.add_argument("--weight_decay", type=float, default=0.01)
-    p.add_argument("--warmup_ratio", type=float, default=0.05)
-    p.add_argument("--seed", type=int, default=42)
-
-    p.add_argument(
-        "--precision",
-        choices=["fp32", "bf16"],
-        default="bf16"
-    )
-
-    p.add_argument("--eval_interval", type=int, default=20)
-    p.add_argument("--resume_interval", type=int, default=20)
-    p.add_argument("--keep_checkpoints", type=int, default=1)
-    p.add_argument("--stop_after", type=int, default=0)
-    p.add_argument("--resume")
-    p.add_argument("--deterministic", action="store_true")
-
-    p.add_argument(
-        "--target",
-        choices=[
-            "attention",
-            "expert",
-            "attention_expert"
-        ],
-        default="attention_expert"
-    )
-
-    p.add_argument("--rank", type=int, default=8)
-    p.add_argument("--alpha", type=float, default=16)
-    p.add_argument("--dropout", type=float, default=0.0)
-
-    p.add_argument(
-        "--train_router",
-        action="store_true"
-    )
-
-    p.add_argument(
-        "--moe_backend", choices=SUPPORTED_BACKENDS,
-        default="loop"
-    )
-    p.add_argument("--router_fp32", action="store_true")
+    add_common_arguments(p, default_lr=2e-4)
+    add_lora_arguments(p)
 
     a = p.parse_args()
 
@@ -134,12 +92,7 @@ def main():
     except ValueError as exc:
         p.error(str(exc))
 
-    assert a.epochs > 0
-    assert a.batch > 0
-    assert a.accum > 0
-    assert a.eval_interval > 0
-    assert a.resume_interval > 0
-    assert a.keep_checkpoints >= 1
+    validate_common_config(a)
 
     if a.deterministic:
         os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
