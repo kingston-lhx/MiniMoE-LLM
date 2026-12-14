@@ -58,9 +58,16 @@ def run_training_loop(
 
         sampler.set_epoch(epoch)
 
-        it = iter(train_loader)
-
         batch_cursor = cursor if epoch == start_epoch else 0
+
+        if epoch == start_epoch and batch_cursor > 0:
+            # Recreating an iterator during resume must not
+            # advance the saved DataLoader generator state.
+            generator_state = generator.get_state()
+            it = iter(train_loader)
+            generator.set_state(generator_state)
+        else:
+            it = iter(train_loader)
 
         for _ in range(batch_cursor):
             next(it)

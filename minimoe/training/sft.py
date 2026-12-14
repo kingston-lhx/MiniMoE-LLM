@@ -253,6 +253,10 @@ def main():
         best_loss = state["best_loss"]
         cumulative_tokens = state["cumulative_tokens"]
 
+        generator.set_state(
+            state["epoch_generator_state"]
+        )
+
         restore_rng_state(state["rng"])
 
         del state
