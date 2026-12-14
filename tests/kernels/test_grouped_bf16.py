@@ -1,0 +1,127 @@
+import pytest
+import copy
+import json
+import torch
+from minimoe.models.transformer import Config, LM
+from minimoe.peft.lora import inject_lora, LoRALinear
+from minimoe.backends.grouped import enable_grouped_moe
+
+pytestmark = [pytest.mark.cuda, pytest.mark.triton]
+
+class BF16UpdateToleranceError(AssertionError):
+    pass
+
+
+def relative_error(a, b):
+    a = a.detach().float()
+    b = b.detach().float()
+    return (torch.linalg.vector_norm(a - b) / torch.linalg.vector_norm(a).clamp_min(1e-12)).item()
+
+def _run_case(mode, precision):
+    torch.manual_seed(42)
+    c = Config(vocab_size=1024, dim=128, hidden=256, heads=4, kv_heads=2, layers=2, context=128, experts=8, top_k=2, moe=True)
+    ref = LM(c).cuda()
+    if mode != 'full':
+        inject_lora(ref, target=mode, rank=8, alpha=16)
+        with torch.no_grad():
+            for m in ref.modules():
+                if isinstance(m, LoRALinear):
+                    m.lora_B.normal_(0, 0.01)
+    opt = copy.deepcopy(ref)
+    assert enable_grouped_moe(opt) == c.layers
+    assert list(ref.state_dict()) == list(opt.state_dict())
+    ref_params = {n: p for n, p in ref.named_parameters() if p.requires_grad}
+    opt_params = {n: p for n, p in opt.named_parameters() if p.requires_grad}
+    assert ref_params.keys() == opt_params.keys()
+    initial = {n: p.detach().clone() for n, p in ref_params.items()}
+    ref_optimizer = torch.optim.AdamW(ref_params.values(), lr=0.0002, weight_decay=0.01)
+    opt_optimizer = torch.optim.AdamW(opt_params.values(), lr=0.0002, weight_decay=0.01)
+    x = torch.randint(0, c.vocab_size, (4, 128), device='cuda')
+    y = torch.randint_like(x, c.vocab_size)
+    mask = torch.ones_like(x, dtype=torch.bool)
+    mask[0, 96:] = False
+    mask[1, 72:] = False
+    y[~mask] = -100
+
+    def forward(model):
+        with torch.autocast('cuda', dtype=torch.bfloat16, enabled=precision == 'bf16'):
+            return model(x, y, attention_mask=mask)
+    a = forward(ref)
+    b = forward(opt)
+    assert torch.isfinite(a['loss'])
+    assert torch.isfinite(b['loss'])
+    logits_error = relative_error(a['logits'], b['logits'])
+    loss_error = abs(a['loss'].item() - b['loss'].item())
+    route_error = max(((x - y).abs().max().item() for x, y in zip(a['counts'], b['counts'])))
+    a['loss'].backward()
+    b['loss'].backward()
+    grad_diff_sq = 0.0
+    grad_ref_sq = 0.0
+    for name, pa in ref_params.items():
+        pb = opt_params[name]
+        assert pa.grad is not None
+        assert pb.grad is not None
+        assert torch.isfinite(pa.grad).all()
+        assert torch.isfinite(pb.grad).all()
+        ga = pa.grad.float()
+        gb = pb.grad.float()
+        grad_diff_sq += (ga - gb).square().sum().item()
+        grad_ref_sq += ga.square().sum().item()
+    grad_error = (grad_diff_sq / max(grad_ref_sq, 1e-24)) ** 0.5
+    torch.nn.utils.clip_grad_norm_(ref_params.values(), 1.0)
+    torch.nn.utils.clip_grad_norm_(opt_params.values(), 1.0)
+    ref_optimizer.step()
+    opt_optimizer.step()
+    update_diff_sq = 0.0
+    update_ref_sq = 0.0
+    for name, pa in ref_params.items():
+        pb = opt_params[name]
+        da = pa.detach() - initial[name]
+        db = pb.detach() - initial[name]
+        update_diff_sq += (da - db).square().sum().item()
+        update_ref_sq += da.square().sum().item()
+    update_error = (update_diff_sq / max(update_ref_sq, 1e-24)) ** 0.5
+    result = {'mode': mode, 'precision': precision, 'reference_loss': a['loss'].item(), 'grouped_loss': b['loss'].item(), 'loss_absolute_error': loss_error, 'logits_relative_l2': logits_error, 'gradient_relative_l2': grad_error, 'update_relative_l2': update_error, 'route_max_error': route_error}
+    print(json.dumps(result), flush=True)
+    if precision == 'fp32':
+        assert logits_error < 0.0001
+        assert loss_error < 1e-05
+        assert grad_error < 0.0001
+        assert update_error < 0.01
+    else:
+        assert logits_error < 0.03
+        assert loss_error < 0.03
+        assert grad_error < 0.05
+        if not update_error < 0.15:
+            raise BF16UpdateToleranceError(
+                f"Update relative L2 exceeds tolerance: {update_error}"
+            )
+    print('PASS:', mode, precision)
+
+
+@pytest.mark.parametrize("mode,precision", [
+    ("full", "fp32"),
+    ("full", "bf16"),
+    ("attention", "fp32"),
+    ("attention", "bf16"),
+    ("attention_expert", "fp32"),
+    pytest.param(
+        "attention_expert",
+        "bf16",
+        marks=pytest.mark.xfail(
+            reason=(
+                "Known BF16 routing sensitivity without FP32 router: "
+                "parameter update relative L2 exceeds 0.15"
+            ),
+            strict=True,
+            raises=BF16UpdateToleranceError,
+        ),
+    ),
+])
+def test_correctness(mode, precision):
+
+    if precision == "bf16":
+        if not torch.cuda.is_bf16_supported():
+            pytest.skip("BF16 unavailable")
+
+    _run_case(mode, precision)
