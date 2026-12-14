@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Environment
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+.ipynb_checkpoints/
+
+# Datasets and training artifacts
+/minimoe/data
+/minimoe/runs
+/minimoe/exports
+/minimoe/results
+/minimoe/demo
+/minimoe/refactor_logs/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npy
+*.npz
+*.parquet
+*.sqlite
+*.sqlite3
+
+# Logs and temporary files
+*.log
+*.tar.gz
+*.zip
+*.tmp
+*.swp
+events.out.tfevents.*
+
+# Historical implementations
+/minimoe/archive/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,4 @@
+-r requirements-train.txt
+-r requirements-serve.txt
+
+matplotlib==3.9.2
