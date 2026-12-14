@@ -1,0 +1,68 @@
+[
+  {
+    "original": "minimoe/kernels.py",
+    "destination": "minimoe/ops/rmsnorm.py",
+    "original_sha256": "1b87dea2c3451e16a6c141472b8a48b772e0ef9c5af389b121d3cd5e8123f191",
+    "migrated_sha256": "1b87dea2c3451e16a6c141472b8a48b772e0ef9c5af389b121d3cd5e8123f191"
+  },
+  {
+    "original": "minimoe/grouped_gemm.py",
+    "destination": "minimoe/ops/grouped_gemm.py",
+    "original_sha256": "809a26161f4152b7e33dbb78f3e3de4e4ebe2a5c2722bfcdbf36e41228754215",
+    "migrated_sha256": "809a26161f4152b7e33dbb78f3e3de4e4ebe2a5c2722bfcdbf36e41228754215"
+  },
+  {
+    "original": "minimoe/grouped_gemm_backward.py",
+    "destination": "minimoe/ops/grouped_gemm_backward.py",
+    "original_sha256": "57c635c2a46c1e1ecf18a10af180c3aaf907884c228f45f950513484e0e218d1",
+    "migrated_sha256": "87f72644f32721eddb846bf97de2aad176612aa0f3864573ab3939571d290ea0"
+  },
+  {
+    "original": "minimoe/moe_dispatch.py",
+    "destination": "minimoe/ops/dispatch.py",
+    "original_sha256": "4031178d58a6b16fbc60a4cd51364a7984da768a2cf9c3bff2d682fa28cb7f72",
+    "migrated_sha256": "4031178d58a6b16fbc60a4cd51364a7984da768a2cf9c3bff2d682fa28cb7f72"
+  },
+  {
+    "original": "minimoe/moe_batched.py",
+    "destination": "minimoe/backends/batched.py",
+    "original_sha256": "b605d2627a8aae07278f86391856c4989d13a122cff8918b18561a3e3d3c93a5",
+    "migrated_sha256": "4d737d4bb22b7dff001a6701478d1a1db7027fd4d17bdb116bb12cfbd746bff8"
+  },
+  {
+    "original": "minimoe/moe_grouped.py",
+    "destination": "minimoe/backends/grouped.py",
+    "original_sha256": "20020194573a3157f4fa77052d39640cfb81436a4022675985ba65228abf2976",
+    "migrated_sha256": "dee922347f69a4325b840e1e613c010872c476fc7b9948d0606e730fdf6897fc"
+  },
+  {
+    "original": "minimoe/router_fp32.py",
+    "destination": "minimoe/backends/router_fp32.py",
+    "original_sha256": "abe3b2ef0f1858ed940253f2ed5a9f47f429d2e2421780c296a600968de8b680",
+    "migrated_sha256": "abe3b2ef0f1858ed940253f2ed5a9f47f429d2e2421780c296a600968de8b680"
+  },
+  {
+    "original": "minimoe/lora.py",
+    "destination": "minimoe/peft/lora.py",
+    "original_sha256": "06d112278ed62cb4a77684f0eb6d9e87f1ec979666053c5b10a133c23ee00190",
+    "migrated_sha256": "06d112278ed62cb4a77684f0eb6d9e87f1ec979666053c5b10a133c23ee00190"
+  },
+  {
+    "original": "minimoe/lora_checkpoint.py",
+    "destination": "minimoe/peft/checkpoint.py",
+    "original_sha256": "3d9e56b670b4f4dcf519ee3a328f4802fab211adee9c96e297287433f69a8413",
+    "migrated_sha256": "ed60d130048521c716ae20440af749a91803dde48ad282c643db432aa9c302ce"
+  },
+  {
+    "original": "minimoe/lora_resume.py",
+    "destination": "minimoe/peft/resume.py",
+    "original_sha256": "e9fd405b546ddd77c995c1bae999e8578670fe00eaa2d0d4a1322e927ac34de3",
+    "migrated_sha256": "b6d5ab344b2e781708fa47485a218b5fb3f9f850e0c7c928b348b51fb7c74e94"
+  },
+  {
+    "original": "minimoe/verify_frozen.py",
+    "destination": "minimoe/peft/verify_frozen.py",
+    "original_sha256": "9fd80d257d578b9ea441f9741a38c88dc33c26ae6f0173cc841a7ad312c3db5d",
+    "migrated_sha256": "9fd80d257d578b9ea441f9741a38c88dc33c26ae6f0173cc841a7ad312c3db5d"
+  }
+]

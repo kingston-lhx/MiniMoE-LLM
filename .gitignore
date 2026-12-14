@@ -52,3 +52,5 @@ events.out.tfevents.*
 # OS
 .DS_Store
 Thumbs.db
+
+/minimoe/refactor_runs/

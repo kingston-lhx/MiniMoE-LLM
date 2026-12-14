@@ -1,47 +1,12 @@
-import hashlib
-import torch
+"""Backward-compatible import interface."""
 
+import sys
+from pathlib import Path
+from importlib import import_module
 
-@torch.no_grad()
-def frozen_parameter_hashes(model):
+root = str(Path(__file__).resolve().parents[1])
+if root not in sys.path:
+    sys.path.insert(0, root)
 
-    result = {}
-
-    for name, param in model.named_parameters():
-
-        if param.requires_grad:
-            continue
-
-        value = (
-            param.detach()
-            .cpu()
-            .contiguous()
-            .view(torch.uint8)
-            .numpy()
-        )
-
-        result[name] = hashlib.sha256(
-            value.tobytes()
-        ).hexdigest()
-
-    return result
-
-
-def verify_frozen_parameters(before, after):
-
-    assert set(before) == set(after)
-
-    changed = [
-        name for name in before
-        if before[name] != after[name]
-    ]
-
-    if changed:
-        raise RuntimeError(
-            f"Frozen parameters changed: {changed}"
-        )
-
-    print(
-        f"Frozen parameter integrity: PASS "
-        f"({len(before)} tensors)"
-    )
+_module = import_module("minimoe.peft.verify_frozen")
+sys.modules[__name__] = _module

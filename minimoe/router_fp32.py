@@ -1,45 +1,12 @@
-from types import MethodType
+"""Backward-compatible import interface."""
 
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
+import sys
+from pathlib import Path
+from importlib import import_module
 
-from model import MoE
+root = str(Path(__file__).resolve().parents[1])
+if root not in sys.path:
+    sys.path.insert(0, root)
 
-
-def fp32_router_forward(self, x):
-
-    with torch.autocast(
-        device_type=x.device.type,
-        enabled=False
-    ):
-
-        return F.linear(
-            x.float(),
-            self.weight.float(),
-            None if self.bias is None
-            else self.bias.float()
-        )
-
-
-def enable_fp32_router(model):
-
-    count = 0
-
-    for module in model.modules():
-
-        if isinstance(module, MoE):
-
-            assert isinstance(
-                module.router,
-                nn.Linear
-            )
-
-            module.router.forward = MethodType(
-                fp32_router_forward,
-                module.router
-            )
-
-            count += 1
-
-    return count
+_module = import_module("minimoe.backends.router_fp32")
+sys.modules[__name__] = _module

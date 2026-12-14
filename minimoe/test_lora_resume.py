@@ -1,9 +1,38 @@
+import argparse
 import json
 import torch
 from pathlib import Path
 
-a = Path("runs/lora_expert_r8")
-b = Path("runs/lora_resume_control")
+parser = argparse.ArgumentParser(
+    description="Verify LoRA resume consistency"
+)
+
+parser.add_argument(
+    "--resumed",
+    type=Path,
+    default=Path("runs/lora_det_resume")
+)
+
+parser.add_argument(
+    "--control",
+    type=Path,
+    default=Path("runs/lora_det_control")
+)
+
+parser.add_argument(
+    "--steps",
+    type=int,
+    default=20
+)
+
+args = parser.parse_args()
+
+a = args.resumed
+b = args.control
+
+print("Resumed run:", a)
+print("Control run:", b)
+print("Expected steps:", args.steps)
 
 def read_logs(path):
     with open(path/"train.jsonl") as f:
@@ -12,11 +41,14 @@ def read_logs(path):
 ra = read_logs(a)
 rb = read_logs(b)
 
-assert len(ra) == len(rb) == 30
+assert len(ra) == len(rb) == args.steps, (
+    f"Expected {args.steps} steps, "
+    f"got resumed={len(ra)}, control={len(rb)}"
+)
 
 for rows in [ra, rb]:
     assert [r["step"] for r in rows] == list(
-        range(1, 31)
+        range(1, args.steps + 1)
     )
 
 for x, y in zip(ra, rb):
