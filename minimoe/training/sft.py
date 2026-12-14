@@ -37,6 +37,13 @@ from minimoe.training.config import (
     validate_common_config,
 )
 
+from minimoe.training.optimizer import (
+    build_optimizer,
+    build_scheduler,
+    build_scaler,
+    optimization_step,
+)
+
 from minimoe.training.common import (
     append_log,
     fingerprint,
@@ -192,41 +199,19 @@ def main():
             a.tokenizer
         ])
 
-    optimizer = torch.optim.AdamW(
+    optimizer = build_optimizer(
         model.parameters(),
         lr=a.lr,
         weight_decay=a.weight_decay
     )
 
-    warmup = max(
-        1,
-        int(total_steps * a.warmup_ratio)
-    )
-
-    def lr_lambda(step):
-
-        if step < warmup:
-            return (step + 1) / warmup
-
-        progress = min(
-            1.0,
-            (step - warmup) /
-            max(1, total_steps - warmup)
-        )
-
-        return 0.1 + 0.9 * (
-            1 + math.cos(math.pi * progress)
-        ) / 2
-
-    scheduler = torch.optim.lr_scheduler.LambdaLR(
+    scheduler = build_scheduler(
         optimizer,
-        lr_lambda
+        total_steps=total_steps,
+        warmup_ratio=a.warmup_ratio
     )
 
-    scaler = torch.amp.GradScaler(
-        "cuda",
-        enabled=False
-    )
+    scaler = build_scaler()
 
     step = 0
     start_epoch = 0
@@ -465,16 +450,11 @@ def main():
 
                 del r, loss, ce, aux, z
 
-            grad_norm = torch.nn.utils.clip_grad_norm_(
+            grad_norm = optimization_step(
                 model.parameters(),
-                1.0,
-                error_if_nonfinite=True
+                optimizer,
+                scheduler
             )
-
-            optimizer.step()
-            scheduler.step()
-
-            optimizer.zero_grad(set_to_none=True)
 
             torch.cuda.synchronize()
 
