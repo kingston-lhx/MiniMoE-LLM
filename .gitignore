@@ -54,3 +54,6 @@ events.out.tfevents.*
 Thumbs.db
 
 /minimoe/refactor_runs/
+
+# Generated experiment artifacts
+/experiments/
