@@ -1,7 +1,6 @@
 import pytest
 import json
 import torch
-from minimoe.ops.grouped_gemm_backward import grouped_gemm
 
 pytestmark = [pytest.mark.cuda, pytest.mark.triton]
 
@@ -18,6 +17,7 @@ def relative_error(a, b):
     return (torch.linalg.vector_norm(a.float() - b.float()) / torch.linalg.vector_norm(a.float()).clamp_min(1e-12)).item()
 
 def _run_case(counts, k, n, dtype):
+    from minimoe.ops.grouped_gemm_backward import grouped_gemm
     torch.manual_seed(42)
     total = sum(counts)
     experts = len(counts)

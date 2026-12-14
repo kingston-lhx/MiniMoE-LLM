@@ -4,11 +4,11 @@ import torch
 from minimoe.models.transformer import Config, MoE
 from minimoe.peft.lora import inject_lora, LoRALinear
 from minimoe.models.transformer import LM
-from minimoe.backends.grouped import enable_grouped_moe
 
 pytestmark = [pytest.mark.cuda, pytest.mark.triton]
 
 def _run_case(mode):
+    from minimoe.backends.grouped import enable_grouped_moe
     torch.manual_seed(42)
     c = Config(vocab_size=512, dim=128, hidden=256, heads=4, kv_heads=2, layers=2, context=128, experts=8, top_k=2, moe=True)
     original = LM(c).cuda()

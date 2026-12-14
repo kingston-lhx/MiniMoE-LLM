@@ -5,7 +5,6 @@ import json
 import torch
 from minimoe.models.transformer import Config, LM
 from minimoe.peft.lora import inject_lora, LoRALinear
-from minimoe.backends.grouped import enable_grouped_moe
 
 pytestmark = [pytest.mark.cuda, pytest.mark.triton]
 
@@ -19,6 +18,7 @@ def relative_error(a, b):
     return (torch.linalg.vector_norm(a - b) / torch.linalg.vector_norm(a).clamp_min(1e-12)).item()
 
 def _run_case(mode, precision, route_mode):
+    from minimoe.backends.grouped import enable_grouped_moe
     torch.manual_seed(42)
     c = Config(vocab_size=1024, dim=128, hidden=256, heads=4, kv_heads=2, layers=2, context=128, experts=8, top_k=2, moe=True)
     ref = LM(c).cuda()

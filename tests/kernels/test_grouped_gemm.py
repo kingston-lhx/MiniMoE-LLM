@@ -1,7 +1,6 @@
 import pytest
 import json
 import torch
-from minimoe.ops.grouped_gemm import grouped_gemm_forward
 
 pytestmark = [pytest.mark.cuda, pytest.mark.triton]
 
@@ -16,6 +15,7 @@ def reference(x, weight, counts):
 
 @torch.inference_mode()
 def _run_case(counts, k, n, dtype):
+    from minimoe.ops.grouped_gemm import grouped_gemm_forward
     torch.manual_seed(42)
     experts = len(counts)
     total = sum(counts)
