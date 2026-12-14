@@ -2,3 +2,5 @@
 -r requirements-serve.txt
 
 matplotlib==3.9.2
+
+pytest==8.3.5
