@@ -47,6 +47,12 @@ from minimoe.peft.checkpoint import (
     file_sha256
 )
 
+from minimoe.backends.registry import (
+    SUPPORTED_BACKENDS,
+    validate_backend_config,
+    configure_backend,
+)
+
 from minimoe.training.common import (
     append_log,
     fingerprint,
@@ -109,7 +115,24 @@ def main():
         action="store_true"
     )
 
+    p.add_argument(
+        "--moe_backend", choices=SUPPORTED_BACKENDS,
+        default="loop"
+    )
+    p.add_argument("--router_fp32", action="store_true")
+
     a = p.parse_args()
+
+    try:
+        validate_backend_config(
+            backend=a.moe_backend,
+            dropout=a.dropout,
+            deterministic=a.deterministic,
+            precision=a.precision,
+            router_fp32=a.router_fp32,
+        )
+    except ValueError as exc:
+        p.error(str(exc))
 
     assert a.epochs > 0
     assert a.batch > 0
@@ -162,6 +185,19 @@ def main():
         model,
         **lora_config
     )
+
+    # Activate the backend after LoRA injection.
+    report = configure_backend(
+        model,
+        backend=a.moe_backend,
+        router_fp32=a.router_fp32,
+    )
+
+    print(json.dumps({
+        "moe_backend": report.backend,
+        "router_fp32": report.router_fp32,
+        "precision": a.precision
+    }), flush=True)
 
     trainable_params = [
         param
@@ -356,6 +392,11 @@ def main():
                     f"Resume mismatch: {key}"
                 )
 
+        # Legacy checkpoints predate these flags and used the loop backend.
+        for key, default in [("moe_backend", "loop"), ("router_fp32", False)]:
+            if state["args"].get(key, default) != getattr(a, key):
+                raise ValueError(f"Resume mismatch: {key}")
+
         step = state["step"]
         start_epoch = state["epoch"]
         cursor = state["batch_cursor"]
@@ -402,6 +443,8 @@ def main():
         raise RuntimeError(
             "Output already contains a training run"
         )
+
+    (out/"execution_config.json").write_text(json.dumps(vars(a), indent=2))
 
     writer = SummaryWriter(
         str(out/"tensorboard"),
@@ -594,6 +637,8 @@ def main():
 
             record = {
                 "step": step,
+                "moe_backend": a.moe_backend,
+                "router_fp32": a.router_fp32,
                 "epoch": epoch,
                 "batch_cursor": batch_cursor,
                 "ce": ce_log,
